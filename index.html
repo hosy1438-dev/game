@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đoán Số Kì Diệu</title>
+    <style>
+        /* === CÀI ĐẶT PHÔNG CHỮ === */
+        @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&display=swap');
+
+        /* === CÀI ĐẶT BIẾN MÀU === */
+        :root {
+            --primary-bg: linear-gradient(135deg, #f3e7e9 0%, #e3eeff 100%);
+            --game-bg: #ffffff;
+            --primary-color: #6a11cb;
+            --secondary-color: #2575fc;
+            --text-color: #333;
+            --correct-color: #28a745;
+            --wrong-color: #dc3545;
+            --font-family: 'Source Sans 3', sans-serif;
+        }
+
+        /* === THIẾT KẾ GIAO DIỆN === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--primary-bg);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #game-container {
+            background: var(--game-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            overflow: hidden;
+            border: 2px solid var(--primary-color);
+        }
+
+        /* === TIÊU ĐỀ === */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* === TIẾN ĐỘ VÀ ĐIỂM SỐ === */
+        #stats-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        #score {
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+        }
+
+        #progress-bar-container {
+            width: 100%;
+            background: #eee;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.5s ease;
+        }
+        #progress-text {
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: -23px; /* Đè lên thanh tiến độ */
+            position: relative;
+            z-index: 2;
+            color: white; /* Giữ màu trắng cho dễ đọc */
+            mix-blend-mode: difference; /* Hiệu ứng đẹp */
+        }
+
+
+        /* === KHU VỰC CÂU HỎI === */
+        #question-area {
+            text-align: center;
+        }
+
+        #question-text {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            min-height: 80px; /* Giữ chiều cao ổn định */
+            margin-bottom: 20px;
+        }
+
+        /* === KHU VỰC TRẢ LỜI === */
+        #answer-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        #answer-input {
+            font-family: var(--font-family);
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 10px;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+            width: 150px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        #answer-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(106, 17, 203, 0.3);
+        }
+
+        /* Loại bỏ mũi tên tăng/giảm của input[type=number] */
+        #answer-input::-webkit-outer-spin-button,
+        #answer-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        #answer-input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        #submit-btn {
+            font-family: var(--font-family);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s;
+        }
+
+        #submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(106, 17, 203, 0.4);
+        }
+
+        /* === KHU VỰC PHẢN HỒI (ĐÚNG/SAI) === */
+        #feedback-area {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-top: 20px;
+            min-height: 30px; /* Giữ không gian ổn định */
+        }
+
+        .feedback-correct {
+            color: var(--correct-color);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .feedback-wrong {
+            color: var(--wrong-color);
+            animation: shake 0.5s ease;
+        }
+
+        /* === MÀN HÌNH KẾT THÚC === */
+        #end-game-screen {
+            display: none; /* Ẩn ban đầu */
+            text-align: center;
+            animation: fadeIn 1s ease;
+        }
+
+        #end-game-screen h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        #final-score {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        #restart-btn {
+            /* Dùng chung style với nút submit */
+            font-family: var(--font-family);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s;
+        }
+        #restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(106, 17, 203, 0.4);
+        }
+
+        /* === HIỆU ỨNG (ANIMATIONS) === */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <header>
+            <h1>🦄 Đoán Số Kì Diệu 🌈</h1>
+        </header>
+
+        <div id="main-game">
+            <div id="stats-container">
+                <div id="progress-text-label">Tiến độ:</div>
+                <div id="score">Điểm: 0</div>
+            </div>
+            <div id="progress-bar-container">
+                <div id="progress-bar"></div>
+                 <div id="progress-text">0/10</div>
+            </div>
+
+            <div id="question-area">
+                <p id="question-text">Đang tải câu hỏi...</p>
+            </div>
+
+            <div id="answer-area">
+                <input type="number" id="answer-input" placeholder="Nhập số" min="1">
+                <button id="submit-btn">Trả lời</button>
+            </div>
+
+            <div id="feedback-area"></div>
+        </div>
+
+        <div id="end-game-screen">
+            <h2>🎉 Chúc mừng bạn đã hoàn thành! 🎉</h2>
+            <p id="final-score">Điểm cuối cùng của bạn: 100</p>
+            <p id="final-message">Bạn là Nhà Toán Học Siêu Phàm!</p>
+            <button id="restart-btn">Chơi Lại</button>
+        </div>
+    </div>
+
+    <audio id="correct-sound" src="https://actions.google.com/sounds/v1/cartoon/magic_chime.ogg" preload="auto"></audio>
+    <audio id="wrong-sound" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg" preload="auto"></audio>
+
+
+    <script>
+        // === 1. DỮ LIỆU CÂU HỎI ===
+        const questions = [
+            {
+                question: "Số ngón tay và ngón chân của một người bình thường CỘNG LẠI là bao nhiêu?",
+                answer: 20
+            },
+            {
+                question: "Có bao nhiêu chữ cái trong bảng chữ cái Tiếng Việt?",
+                answer: 29
+            },
+            {
+                question: "Số chỉ số lượng người chơi MỖI ĐỘI trên sân trong một trận đấu bóng đá?",
+                answer: 11
+            },
+            {
+                question: "Có bao nhiêu màu sắc chính tạo nên cầu vồng?",
+                answer: 7
+            },
+            {
+                question: "Trái Đất là hành tinh thứ mấy tính từ Mặt Trời?",
+                answer: 3
+            },
+            {
+                question: "Số mặt của một khối lập phương (hình hộp vuông)?",
+                answer: 6
+            },
+            {
+                question: "Trận đấu bóng đá chính thức thường kéo dài bao nhiêu phút? (Không tính giờ nghỉ và bù giờ)",
+                answer: 90
+            },
+            {
+                question: "Nhiệt độ (độ C) mà nước bắt đầu sôi ở điều kiện tiêu chuẩn?",
+                answer: 100
+            },
+            {
+                question: "Một giờ có bao nhiêu phút?",
+                answer: 60
+            },
+            {
+                question: "Số ngày trong một tuần lễ?",
+                answer: 7
+            }
+        ];
+
+        // === 2. BIẾN TRẠNG THÁI TRÒ CHƠI ===
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestions = questions.length;
+
+        // === 3. THAM CHIẾU ĐẾN CÁC PHẦN TỬ HTML (DOM Elements) ===
+        const questionTextEl = document.getElementById('question-text');
+        const answerInputEl = document.getElementById('answer-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const feedbackEl = document.getElementById('feedback-area');
+        const scoreEl = document.getElementById('score');
+        
+        // Thanh tiến độ
+        const progressBarEl = document.getElementById('progress-bar');
+        const progressTextEl = document.getElementById('progress-text');
+
+        // Âm thanh
+        const correctSound = document.getElementById('correct-sound');
+        const wrongSound = document.getElementById('wrong-sound');
+
+        // Màn hình
+        const mainGameEl = document.getElementById('main-game');
+        const endGameScreenEl = document.getElementById('end-game-screen');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalMessageEl = document.getElementById('final-message');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // === 4. CÁC HÀM XỬ LÝ GAME ===
+
+        // Hàm bắt đầu game (hoặc tải câu hỏi mới)
+        function loadQuestion() {
+            // Xóa phản hồi cũ và nội dung input
+            feedbackEl.innerHTML = "";
+            feedbackEl.className = "";
+            answerInputEl.value = "";
+
+            // Lấy dữ liệu câu hỏi hiện tại
+            const currentQuestion = questions[currentQuestionIndex];
+            questionTextEl.innerText = currentQuestion.question;
+
+            // Cập nhật giao diện (UI)
+            updateUI();
+            
+            // Focus vào ô nhập liệu
+            answerInputEl.focus();
+        }
+
+        // Hàm cập nhật điểm và thanh tiến độ
+        function updateUI() {
+            // Cập nhật điểm
+            scoreEl.innerText = `Điểm: ${score}`;
+            
+            // Cập nhật thanh tiến độ
+            const progressPercent = (currentQuestionIndex / totalQuestions) * 100;
+            progressBarEl.style.width = `${progressPercent}%`;
+            progressTextEl.innerText = `${currentQuestionIndex}/${totalQuestions}`;
+        }
+
+        // Hàm kiểm tra câu trả lời
+        function checkAnswer() {
+            const userAnswer = parseInt(answerInputEl.value, 10);
+            const correctAnswer = questions[currentQuestionIndex].answer;
+
+            // Kiểm tra nếu chưa nhập gì
+            if (isNaN(userAnswer)) {
+                feedbackEl.innerText = "Vui lòng nhập một con số!";
+                feedbackEl.className = "feedback-wrong";
+                return; // Dừng hàm
+            }
+
+            // So sánh kết quả
+            if (userAnswer === correctAnswer) {
+                // TRẢ LỜI ĐÚNG
+                score += 10;
+                feedbackEl.innerText = "🎉 Chính xác! Bạn được +10 điểm!";
+                feedbackEl.className = "feedback-correct";
+                correctSound.play(); // Phát âm thanh
+            } else {
+                // TRẢ LỜI SAI
+                feedbackEl.innerText = `😥 Sai rồi! Đáp án đúng là ${correctAnswer}.`;
+                feedbackEl.className = "feedback-wrong";
+                wrongSound.play(); // Phát âm thanh
+            }
+
+            // Chuyển sang câu hỏi tiếp theo
+            currentQuestionIndex++;
+            
+            // Cập nhật điểm (làm ngay)
+            scoreEl.innerText = `Điểm: ${score}`;
+
+            // Chờ một chút để người chơi đọc phản hồi, sau đó tải câu mới
+            setTimeout(() => {
+                if (currentQuestionIndex < totalQuestions) {
+                    // Nếu còn câu hỏi
+                    loadQuestion();
+                } else {
+                    // Nếu hết câu hỏi
+                    endGame();
+                }
+            }, 1500); // Chờ 1.5 giây
+        }
+
+        // Hàm kết thúc trò chơi
+        function endGame() {
+            // Cập nhật thanh tiến độ lần cuối
+            progressBarEl.style.width = `100%`;
+            progressTextEl.innerText = `${totalQuestions}/${totalQuestions}`;
+
+            // Ẩn khu vực chơi chính
+            mainGameEl.style.display = 'none';
+
+            // Hiển thị màn hình kết thúc
+            finalScoreEl.innerText = `Điểm cuối cùng của bạn: ${score}`;
+            
+            // Đưa ra thông điệp
+            if (score === 100) {
+                finalMessageEl.innerText = "Xuất sắc! Bạn là Nhà Toán Học Siêu Phàm! 🌟";
+            } else if (score >= 70) {
+                finalMessageEl.innerText = "Rất tốt! Bạn có kiến thức tuyệt vời! 👍";
+            } else {
+                finalMessageEl.innerText = "Cố gắng hơn nữa nhé! Kiến thức rất thú vị! 😊";
+            }
+            
+            endGameScreenEl.style.display = 'block';
+        }
+
+        // Hàm chơi lại
+        function restartGame() {
+            // Reset biến
+            currentQuestionIndex = 0;
+            score = 0;
+
+            // Ẩn màn hình kết thúc, hiện màn hình chơi
+            endGameScreenEl.style.display = 'none';
+            mainGameEl.style.display = 'block';
+
+            // Tải lại câu hỏi đầu tiên
+            loadQuestion();
+        }
+
+        // === 5. GẮN KẾT SỰ KIỆN ===
+
+        // Khi nhấn nút "Trả lời"
+        submitBtn.addEventListener('click', checkAnswer);
+
+        // Khi nhấn Enter trong ô input
+        answerInputEl.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        // Khi nhấn nút "Chơi lại"
+        restartBtn.addEventListener('click', restartGame);
+
+        // === 6. BẮT ĐẦU TRÒ CHƠI ===
+        // Bắt đầu khi tải trang
+        loadQuestion();
+
+    </script>
+</body>
+</html>
